@@ -1,7 +1,7 @@
 {
   "name": "dsh-mini-games-lee",
-  "version": "0.6.0",
-  "description": "Mini-games collection for the DeepSeek Harness Web GUI (dsh 0.2.x) — one draggable frosted-glass window with seven games: Tetris, Snake, 2048, Minesweeper, Breakout, Gomoku and Memory, light/dark themes and per-game local leaderboards. · DeepSeek Harness Web 端小游戏合集：俄罗斯方块 / 贪吃蛇 / 2048 / 扫雷 / 打砖块 / 五子棋 / 记忆翻牌，毛玻璃悬浮窗、深浅色主题、各游戏独立排行榜。",
+  "version": "0.7.0",
+  "description": "Mini-games collection for the DeepSeek Harness Web GUI (dsh 0.3.x) — one draggable frosted-glass window with seven games: Tetris, Snake, 2048, Minesweeper, Breakout, Gomoku and Memory, light/dark themes and per-game local leaderboards. · DeepSeek Harness Web 端小游戏合集：俄罗斯方块 / 贪吃蛇 / 2048 / 扫雷 / 打砖块 / 五子棋 / 记忆翻牌，毛玻璃悬浮窗、深浅色主题、各游戏独立排行榜。",
   "type": "module",
   "main": "dist/index.js",
   "license": "MIT",
@@ -30,12 +30,6 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.0-rc.2": "compatible",
-        "0.2.1-rc.2": "compatible"
-      }
     },
     "client": {
       "platform": "web",
@@ -73,14 +67,17 @@
     "check:host": "node scripts/check-host-contract.mjs",
     "check": "npm run build && npm run smoke && npm run render-check"
   },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.2",
-    "react": "^18.2.0"
+    "@deepseek-ai/cordis": "~4.2.1",
+    "react": "^19.3.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/cordis": "4.2.1",
     "happy-dom": "^15.0.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

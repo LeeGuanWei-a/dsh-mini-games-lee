@@ -1979,7 +1979,7 @@ function apply(ctx) {
   const store = makeStore()
 
   // The launcher sits in the Session header's right-aligned utilities row — the
-  // page's top-right corner. In the dsh 0.2.1 slot catalog this seat is:
+  // page's top-right corner. In the dsh 0.3.0-rc.4 slot catalog this seat is:
   //
   //   conversation.session.header.utilities   kind: list, scope: session,
   //                                           replaceRisk: none,
@@ -2000,7 +2000,7 @@ function apply(ctx) {
   )))
 
   // `shell.overlay` is the frame-wide floating layer above every column
-  // (kind: list, scope: root in 0.2.1), which is where a draggable game window
+  // (kind: list, scope: root in 0.3.0-rc.4), which is where a draggable game window
   // belongs. Filling it does not reserve layout space, so it never disturbs the
   // three-column frame.
   ctx.effect(() => slots.inject('shell.overlay', () => slots.register(

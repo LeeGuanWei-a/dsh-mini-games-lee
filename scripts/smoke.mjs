@@ -116,7 +116,7 @@ const rosterCount = roster.split(',').filter(s => s.trim()).length
 if (rosterCount !== games.length) fail(`roster has ${rosterCount} games but ${games.length} modules checked`)
 else ok(`roster contains ${rosterCount} games`)
 
-// ------------------------------------------------- bundle manifest (dsh 0.2.1)
+// ------------------------------------------------- bundle manifest (dsh 0.3.x)
 //
 // `plugin_manager` reads exactly these fields: dsh.bundle.patch for the layer,
 // dsh.client for the browser roster, exports["./client"] for the served bundle,
@@ -149,10 +149,9 @@ if (pkg.exports?.['./payload'] !== undefined) {
   fail('exports["./payload"] is a leftover from the removed cordis_define path')
 }
 
-const releases = pkg.dsh?.compatibility?.dshReleases ?? {}
-if (!Object.prototype.hasOwnProperty.call(releases, '0.2.1-rc.2')) {
-  fail('dsh.compatibility.dshReleases no longer claims 0.2.1-rc.2')
-} else ok(`compatibility: ${Object.keys(releases).join(', ')}`)
+if (typeof pkg.engines?.dsh !== 'string' || pkg.engines.dsh.trim() === '') {
+  fail('engines.dsh is missing or empty')
+} else ok(`runtime requirement: engines.dsh=${pkg.engines.dsh}`)
 
 for (const lang of ['en', 'zh']) {
   let dict

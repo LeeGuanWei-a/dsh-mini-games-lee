@@ -9,7 +9,7 @@
 //       conversation.session.header.utilities   list (session)
 //       shell.overlay                           list (root)
 //   - the `timer` service (board clocks run through timer.interval)
-//   - `react` as a platform-module seed (the only require() the bundle makes)
+//   - the `react` platform-module provider (the only require() the bundle makes)
 //   - every package named in `dsh.client.inject`
 //
 // Point it at the installed app's app.asar, or at a directory that holds the
@@ -51,7 +51,9 @@ function openAsar(path) {
   const headerBuf = Buffer.alloc(jsonLength)
   readSync(fd, headerBuf, 0, jsonLength, 16)
   const header = JSON.parse(headerBuf.toString('utf8'))
-  const dataStart = 16 + jsonLength
+  // @electron/asar pads the header JSON to a 4-byte boundary. Older DSH
+  // app.asar files happened to end on that boundary; DSH 0.3's header does not.
+  const dataStart = Math.ceil((16 + jsonLength) / 4) * 4
 
   const find = (parts) => {
     let node = header
@@ -158,9 +160,11 @@ const slotDeclaration = (source, name) => {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const head = source.match(new RegExp(`"${escaped}"\\s*:\\s*\\{`))
   if (!head) return undefined
-  const body = source.slice(head.index, head.index + 240)
-  const kind = body.match(/kind:\s*"(\w+)"/)
-  const scope = body.match(/scope:\s*"(\w+)"/)
+  const body = source.slice(head.index, head.index + 400)
+  // The client bundle is minified; 0.3 emits the string values as template
+  // literals instead of double-quoted strings. Accept all JS string spellings.
+  const kind = body.match(/kind:\s*[`"'](\w+)[`"']/)
+  const scope = body.match(/scope:\s*[`"'](\w+)[`"']/)
   return kind && scope ? { kind: kind[1], scope: scope[1] } : undefined
 }
 
@@ -183,20 +187,24 @@ else if (!/super\(ctx,\s*"timer"\)/.test(timerSource) || !/interval\(/.test(time
   fail('cordis-plugin-timer no longer provides the "timer" service with interval()')
 } else ok('service "timer" (interval/timeout/…) provided by cordis-plugin-timer')
 
-// ------------------------------------------------------------ platform modules
-// The frozen seed table lives in the built shell bundle. Its presence is what
-// lets `require("react")` resolve inside the plugin factory without a
-// dsh.client.external declaration.
-const frontendAssets = host.listAssets('@deepseek-ai/dsh-web-frontend', 'dist/assets')
-const shellBundle = frontendAssets.find((name) => /^index-.*\.js$/.test(name))
-const shellSource = shellBundle
-  ? host.readPackageFile('@deepseek-ai/dsh-web-frontend', `dist/assets/${shellBundle}`)
-  : undefined
-if (!shellSource) fail('cannot read the web shell bundle to inspect the platform-module seed table')
-// The built shell is minified, so the seed table's key may or may not be quoted
-// (`{react:x,"react/jsx-runtime":y,…}`). Accept both spellings.
-else if (!/[{,]\s*"?react"?\s*:\s*[\w$]/.test(shellSource)) fail('the platform-module seed table no longer exposes "react"')
-else ok('platform-module seed table exposes "react"')
+// --------------------------------------------------------- React module provider
+// DSH 0.3 no longer freezes React into the shell bundle. The immediately-active
+// @deepseek-ai/dsh-client-ui-react row contributes it to the browser module
+// table through `provides`. That is what lets `require("react")` resolve inside
+// this plugin's factory without a `dsh.client.external` declaration.
+const reactPackage = pkgJson('@deepseek-ai/dsh-client-ui-react')
+const reactProvider = host.readPackageFile('@deepseek-ai/dsh-client-ui-react', 'lib/client.js')
+if (!reactPackage) fail('@deepseek-ai/dsh-client-ui-react is missing from the host')
+else if (!reactProvider) fail('cannot read @deepseek-ai/dsh-client-ui-react/lib/client.js')
+else {
+  const provided = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']
+  const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const missing = provided.filter((name) => !new RegExp(`"${escapeRe(name)}"\\s*:`).test(reactProvider))
+  if (missing.length > 0) fail(`the React client provider no longer provides: ${missing.join(', ')}`)
+  else if (reactPackage.dsh?.client?.platform !== 'web' || reactPackage.dsh?.client?.immediately !== true) {
+    fail('@deepseek-ai/dsh-client-ui-react is no longer a web client package that activates immediately')
+  } else ok(`React module provider present (${reactPackage.version}) and provides ${provided.join(', ')}`)
+}
 
 // ------------------------------------------------------ dsh.client.inject names
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -211,6 +219,9 @@ for (const name of inject) {
 if (manifest.dsh?.client?.platform !== 'web') fail(`dsh.client.platform is ${manifest.dsh?.client?.platform}, expected "web"`)
 if (manifest.dsh?.client?.immediately !== true) fail('dsh.client.immediately must be true for boot-time activation')
 if (manifest.main !== 'dist/index.js') fail(`main is ${manifest.main}, expected dist/index.js`)
+if (typeof manifest.engines?.dsh !== 'string' || manifest.engines.dsh.trim() === '') {
+  fail('engines.dsh is missing: DSH 0.3 needs an explicit runtime range')
+} else ok(`manifest: engines.dsh=${manifest.engines.dsh}`)
 const built = ['dist/index.js', 'dist/client.js'].map((rel) => [rel, existsSync(new URL(`../${rel}`, import.meta.url))])
 for (const [rel, present] of built) {
   if (!present) fail(`${rel} is missing — run \`npm run build\``)

@@ -56,12 +56,11 @@ const hostEntry = readFileSync(join(root, 'src/index.js'), 'utf8')
 // module table, splice in the flat body, then hang `apply` and `inject` off the
 // exports object. The Loader reads exactly those two names.
 //
-// `react` is one of the frozen platform-module seeds in dsh 0.2.1
-// (react, react/jsx-runtime, react-dom, react-dom/client, @deepseek-ai/cordis,
-// zod, @tanstack/react-virtual, @deepseek-ai/dsh-client-store,
-// @deepseek-ai/dsh-client-ui-slots, @deepseek-ai/dsh-client-ui-primitives,
-// @deepseek-ai/dsh-client-ui-dockkit), so it needs no `dsh.client.external`
-// entry — that field is only for non-baseline requests.
+// In dsh 0.3 React is contributed to the browser module table by the
+// immediately-active @deepseek-ai/dsh-client-ui-react row (react,
+// react/jsx-runtime, react-dom, react-dom/client), so it still needs no
+// `dsh.client.external` entry — that field is only for modules outside the
+// browser module table.
 // ---------------------------------------------------------------------------
 const clientBundle = `window.__ModuleLoader__.load({
 	id: ${JSON.stringify(NAME)},

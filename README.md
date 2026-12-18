@@ -22,14 +22,15 @@
 
 | 组件 | 版本 |
 |---|---|
-| `@deepseek-ai/dsh`（Desktop / Web GUI） | **`0.2.1-rc.2`**（当前安装版，已实测） |
-| 前一版 | `0.2.0-rc.2`（同一套 API，仍兼容） |
+| `@deepseek-ai/dsh`（Desktop / Web GUI） | **`0.3.0-rc.4`**（当前安装版，已实测） |
+| 前一条兼容线 | `0.2.1-rc.2`（旧版 `0.6.0`；`0.7.0` 起只声明 `0.3.x`） |
 | 插件形态 | **profile bundle**（`dsh.bundle.patch` + `dsh.client`），经 Plugin Manager 安装 |
-| 客户端硬依赖 | `slots`（两个槽位）、`timer`（各游戏时钟）、平台模块 `react` |
+| 客户端硬依赖 | `slots`（两个槽位）、`timer`（各游戏时钟）、平台模块 `react`（由 `@deepseek-ai/dsh-client-ui-react` 提供） |
 | 占用槽位 | `conversation.session.header.utilities`（`list` / `session`）、`shell.overlay`（`list` / `root`） |
 | 已不再使用 | `cordis_define` / `cordis_run`（见下） |
+| 版本声明 | `engines.dsh: "^0.3.0-rc.4"`；`react ^19.3.1`、Cordis `~4.2.1` |
 
-> 📌 **0.2.1 的槽位契约**（取自宿主自带的 slot catalog，`cordis_inspect_query` 同源）：
+> 📌 **0.3.0-rc.4 的槽位契约**（取自宿主自带的 slot catalog，`cordis_inspect` 同源）：
 >
 > ```
 > conversation.session.header.utilities   kind: list   scope: session
@@ -39,6 +40,18 @@
 > ```
 >
 > 注册形态与该 catalog 的官方示例逐字一致，本包不需要任何迁移代码。
+
+## 🔄 0.7.0 为 DSH 0.3.0-rc.4 做了什么
+
+这一版不改游戏逻辑，只跟随宿主换到 0.3.0-rc.4：
+
+- `package.json` 增加 `engines.dsh: "^0.3.0-rc.4"`；旧的 `dsh.compatibility.dshReleases` 兼容表移除。0.3 的兼容性只由 `engines.dsh` 决定。
+- React 从 18.3.1 升到 19.3.1（peer/dev），Cordis 从 4.0.x 升到 4.2.1；源码仍使用 `React.createElement` 与带初值的 `useRef`，没有 React 19 已移除的 API。
+- 0.3 的浏览器共享模块表改由 `@deepseek-ai/dsh-client-ui-react` 提供 `react` / `react/jsx-runtime` 等；本包仍只 `require("react")`，不打包 React，也不需要 `dsh.client.external`。
+- client bundle 仍是 `id` + `factory` 的模块表格式；本包没有 CSS 资源，因此不需要 `meta.stylesheets`。
+- 两个槽位与 `slots` / `timer` 的客户端服务名保持可用；`dsh.client.inject` 的两个包也仍在（均为 0.3.0-rc.4）。
+- `scripts/check-host-contract.mjs` 更新为读 0.3 app.asar：支持头部 4 字节对齐、槽位声明的模板字符串写法、React 由 ui-react 模块提供者提供；它还会断言 `engines.dsh` 非空。
+- `dist/` 已重建，校验结果见下。
 
 ## 🆕 0.6.0：又加了三款
 
@@ -53,7 +66,7 @@
 对着**已安装**的 0.2.1-rc.2 逐项核对后，结论是：**0.4.0 的运行时用法本来就兼容 0.2.1**，真正过时的是"另一条安装通道"和文档。因此这一版做的是收口与验证，而不是改游戏逻辑：
 
 1. **移除 `cordis_define` 通道**。0.2.1 的 `@deepseek-ai/dsh-tool-cordis` 只暴露 `cordis_inspect_list` / `cordis_inspect_query`，模型侧已经没有 `cordis_define` / `cordis_run`；`dist/cordis-plugin.js`、`dist/cordis-plugin.code.txt`、`scripts/smoke-cordis.mjs` 一并删除。**bundle 现在是唯一安装路径。**
-2. **新增 `scripts/check-host-contract.mjs`**：直接读取已安装的 `app.asar`（自带 asar 解析，不需要 Electron），核对两个槽位的 `kind/scope`、`timer` 服务、平台模块表里的 `react`、以及 `dsh.client.inject` 里每个包是否还在。DSH 升级后跑一次就知道有没有漂。
+2. **新增 `scripts/check-host-contract.mjs`**：直接读取已安装的 `app.asar`（自带 asar 解析，不需要 Electron），核对两个槽位的 `kind/scope`、`timer` 服务、React 模块提供者、以及 `dsh.client.inject` 里每个包是否还在。DSH 升级后跑一次就知道有没有漂。
 3. **`npm run smoke` 扩展为清单校验**：`cordis.patch.yml` 的裸包名行、`dsh.client.platform/immediately/inject`、`exports["./client"]`、`locale/*.json` 的 `meta.title/description`、`icon.svg` ≤ 256 KiB。
 4. **`package.json` 增加 `dsh.compatibility.dshReleases`**：明确标注 `0.2.0-rc.2` / `0.2.1-rc.2` 为 compatible（Plugin Manager 的卡片用它显示兼容性）。
 5. **清理**：`lib/` 与 `scripts/build-lib.mjs`（旧的内联归档）、`exports["./payload"]`、`cordis_define` 关键词。
@@ -84,7 +97,7 @@ dsh plugin --profile desktop add github:LeeGuanWei-a/dsh-mini-games-lee
 
 安装后 profile 的 `dsh.profile.bundles` 会登记本包，`cordis.patch.yml` 插入的那一行由 Loader 挂载，浏览器半区通过包清单里的 `dsh.client` 被发现。
 
-**什么时候生效**：Plugin Manager 在 0.2.1 里会按 profile 是否带 HMR 决定。带 `dsh.profile.patchReload: live` 的 profile 当场重算；当前 `desktop` profile 没开 HMR，所以安装后会得到 `restart-required`，**重启 DeepSeek Harness 后**会话标题栏右上角出现 🎮。
+**什么时候生效**：在 DSH `0.3.0-rc.4` 的 `desktop` profile 上实测，Plugin Manager 安装后返回 `application: applied`，本包行与 `minigames-launch` / `minigames-window` 两个槽位条目随即变为 active，无需重启。若安装结果提示 `restart-required`，则按提示重启后再看标题栏右上角的 🎮。
 
 > 📍 **🎮 的位置**：`conversation.session.header.utilities`（会话标题栏右对齐工具条，即页面右上角），`order: 20` 排在自带条目之后——实测紧挨在右侧栏开关左边。
 > 这一槽是 **Session 作用域**：空白 Hero 页没有标题栏，也就没有 🎮；但游戏窗口本身在 root 作用域的 `shell.overlay` 里，已经打开的窗口不受影响。
@@ -95,7 +108,7 @@ dsh plugin --profile desktop add github:LeeGuanWei-a/dsh-mini-games-lee
 ```sh
 npm install
 npm run build
-npm run dev        # http://127.0.0.1:5188/ 的替身外壳，4 个游戏都能玩
+npm run dev        # http://127.0.0.1:5188/ 的替身外壳，7 个游戏都能玩
 ```
 
 ## 🧱 两个半区怎么合起来
@@ -119,9 +132,8 @@ profile 的 dsh.profile.bundles
 
 Host 半区 `dist/index.js` 只导出空的 `apply()`：它唯一的职责是让这一行在 Loader 里激活。浏览器半区 `dist/client.js` 才是全部逻辑，以 Client 模块表的 `window.__ModuleLoader__.load({ id, factory })` 形式注册。
 
-> **平台模块表（0.2.1 实测）**：壳层冻结的 seed 只有
-> `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`。
-> 本包只 `require("react")`，所以**不需要** `dsh.client.external`（那个字段只用于非基座请求）。
+> **平台模块表（0.3.0-rc.4 实测）**：React 由 `@deepseek-ai/dsh-client-ui-react` 这一 immediately 行通过 `provides` 提供给浏览器模块表（`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`）。
+> 本包只 `require("react")`，所以**不需要** `dsh.client.external`（那个字段只用于模块表之外的模块）。
 
 > ⚠️ **`name` 必须是裸包名 `dsh-mini-games-lee`，不能用相对路径** —— 两件事都靠它：
 >
@@ -195,7 +207,7 @@ Host 半区 `dist/index.js` 只导出空的 `apply()`：它唯一的职责是让
 
 ```
 dsh-mini-games-lee/
-├── package.json            # bundle 清单：dsh.bundle.patch + dsh.compatibility + dsh.client + exports
+├── package.json            # bundle 清单：dsh.bundle.patch + engines.dsh + dsh.client + exports
 ├── cordis.patch.yml        # 插入 Host 行（name: dsh-mini-games-lee，裸包名）
 ├── icon.svg                # Plugin Manager 卡片图标（package.json 的 icon 字段）
 ├── locale/
@@ -226,7 +238,7 @@ dsh-mini-games-lee/
     ├── smoke.mjs           # 按模块表方式加载 dist/client.js + 校验 bundle 清单
     ├── render-check.mjs    # 真实 React 渲染每个组件（深浅两色）
     ├── check-host-contract.mjs  # 对着已安装的 app.asar 核对槽位/服务/平台模块
-    └── dev-cordis.mjs      # 本地替身外壳，肉眼确认 4 个游戏可玩
+    └── dev-cordis.mjs      # 本地替身外壳，肉眼确认 7 个游戏可玩
 ```
 
 ### 加一个新游戏
@@ -260,27 +272,28 @@ npm run check       # build + smoke + render-check
 - `npm run build` —— 把 `scripts/inline.mjs` 列出的模块按依赖顺序拼成**单一扁平作用域**，再包成 Host 半区与模块表浏览器半区
 - `npm run smoke` —— 按模块表方式加载 `dist/client.js`，断言两个槽位以正确的 id 注册、`apply` 交回 disposer、缺 `timer` 服务时保持惰性；并校验 bundle 清单（patch 行 / platform / immediately / exports / locale / icon）
 - `npm run render-check` —— 用 real React + `react-dom/server` **真实渲染**每个注册的组件（深浅两色），抓"能注册但一渲染就崩"的故障
-- `npm run dev` —— 起本地替身外壳（默认 http://127.0.0.1:5188/），肉眼确认 4 个游戏都可玩
+- `npm run dev` —— 起本地替身外壳（默认 http://127.0.0.1:5188/），肉眼确认 7 个游戏都可玩
 
 ### 对着已安装的 DSH 核对契约
 
-升级 DSH 之后跑一次，确认槽位/服务/平台模块还在：
+升级 DSH 之后跑一次，确认槽位/服务/React 模块提供者还在：
 
 ```sh
 npm run build
 npm run check:host -- --asar "E:\SoftWare\DeepSeek Harness\resources\app.asar"
 ```
 
-输出（0.2.1-rc.2 实测）：
+输出（0.3.0-rc.4 实测）：
 
 ```
-ok - host runtime: @deepseek-ai/dsh 0.2.1-rc.2 (…\app.asar)
+ok - host runtime: @deepseek-ai/dsh 0.3.0-rc.4 (…\app.asar)
 ok - slot "conversation.session.header.utilities" declared list/session in @deepseek-ai/dsh-client-ui-conversation
 ok - slot "shell.overlay" declared list/root in @deepseek-ai/dsh-client-ui-layout
 ok - service "timer" (interval/timeout/…) provided by cordis-plugin-timer
-ok - platform-module seed table exposes "react"
-ok - dsh.client.inject @deepseek-ai/dsh-client-ui-sidebar present (0.2.1-rc.2)
-ok - dsh.client.inject @deepseek-ai/dsh-client-ui-layout present (0.2.1-rc.2)
+ok - React module provider present (0.3.0-rc.4) and provides react, react/jsx-runtime, react-dom, react-dom/client
+ok - dsh.client.inject @deepseek-ai/dsh-client-ui-sidebar present (0.3.0-rc.4)
+ok - dsh.client.inject @deepseek-ai/dsh-client-ui-layout present (0.3.0-rc.4)
+ok - manifest: engines.dsh=^0.3.0-rc.4
 ok - manifest: main + exports["./client"] point at built halves
 ```
 

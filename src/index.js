@@ -1,5 +1,5 @@
 // =============================================================================
-// dsh-mini-games-lee — HOST half (dsh 0.2.x)
+// dsh-mini-games-lee — HOST half (dsh 0.3.x)
 // -----------------------------------------------------------------------------
 // Pure UI plugin: this node half carries no host-side behavior at all.
 //
